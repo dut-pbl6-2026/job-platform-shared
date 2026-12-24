@@ -5,6 +5,12 @@ All notable changes to `JobPlatform.SharedKernel` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - Unreleased
+
+### Added
+
+- `ApplicationSubmittedEvent.RecruiterId` (`Guid?`, last parameter, default `null`): the recruiter who owns the job, so notif-svc can tell them about new applications. Additive: events from older producers read with `RecruiterId` null.
+
 ## [0.4.0] - 2026-11-15
 
 ### Removed

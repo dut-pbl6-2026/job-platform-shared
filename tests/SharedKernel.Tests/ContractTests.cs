@@ -86,7 +86,19 @@ public class ContractTests
         var payload = Payload(new ApplicationSubmittedEvent(Id, Id, "Title", Id, At));
 
         AssertShape(payload,
-            F("applicationId", S), F("jobId", S), F("jobTitle", S), F("applicantId", S), F("occurredAt", S));
+            F("applicationId", S), F("jobId", S), F("jobTitle", S), F("applicantId", S), F("occurredAt", S),
+            F("recruiterId", S, nullable: true));
+    }
+
+    [Fact]
+    public void ApplicationSubmitted_RecruiterId_IsTheLastOptionalField()
+    {
+        // Older producers do not set it; their events still read, with no recruiter.
+        var withRecruiter = Payload(new ApplicationSubmittedEvent(Id, Id, "Title", Id, At, Id));
+        var without = Payload(new ApplicationSubmittedEvent(Id, Id, "Title", Id, At));
+
+        Assert.Equal(Id.ToString(), withRecruiter.GetProperty("recruiterId").GetString());
+        Assert.Equal(JsonValueKind.Null, without.GetProperty("recruiterId").ValueKind);
     }
 
     [Fact]

@@ -19,12 +19,15 @@ public static class ApplicationEventTypes
 /// <param name="JobTitle">Denormalized job title for the email template.</param>
 /// <param name="ApplicantId">Candidate id; consumer resolves the email address.</param>
 /// <param name="OccurredAt">UTC time the application was submitted.</param>
+/// <param name="RecruiterId">User id of the recruiter who owns the job, so notif-svc can mail them.
+/// Null from producers older than 0.5.0 and when the job's recruiter is unknown.</param>
 public sealed record ApplicationSubmittedEvent(
     Guid ApplicationId,
     Guid JobId,
     string JobTitle,
     Guid ApplicantId,
-    DateTime OccurredAt);
+    DateTime OccurredAt,
+    Guid? RecruiterId = null);
 
 /// <summary>
 /// Payload of <c>application.status_changed</c>. Kafka key must be
