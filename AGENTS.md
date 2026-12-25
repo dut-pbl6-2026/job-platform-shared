@@ -23,7 +23,7 @@ Agent uses `mise exec -- dotnet ...` / `mise exec -- infisical ...` due to non-i
 
 - **Consumers:** `auth-svc` + `job-svc` + `search-svc` + `app-svc` + `profile-svc` + `notif-svc` + `gateway` via `PackageReference` only (never `ProjectReference` per `master-plan.md:132`). Released versions come from GitHub Packages; there is no committed `local-feed/` directory.
 - **Contracts:** DDD building blocks + Kafka event contracts/plumbing (`PBL6-5`) — no other infra. Event schema dual-read for `job.created|updated|deleted|application.submitted|status_changed` (`8-system-architecture.md:8.5`): `Events/{JobEvents,ApplicationEvents,EventEnvelope}.cs` (payloads + envelope, no PII per `SEC-05`), `Kafka/{KafkaOptions,KafkaProducerService,KafkaConsumerService}.cs` (transport only; topic/group stay per-service).
-- **Versioning:** SemVer (`<Version>` in `SharedKernel.csproj`, currently `0.4.0`), breaking change = major bump + `Pact` contract test block in service CI (`3-must-have-fr.md:3.13`), Dependabot + `repository_dispatch` propagation.
+- **Versioning:** SemVer (`<Version>` in `SharedKernel.csproj`, currently `0.5.0`), breaking change = major bump + `Pact` contract test block in service CI (`3-must-have-fr.md:3.13`), Dependabot + `repository_dispatch` propagation.
 
 ## DDD building blocks (2026 best practice, NFR `MAINT-01`)
 
