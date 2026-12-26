@@ -4,7 +4,7 @@
 
 ## Mise activation
 
-Activate `mise` for bare `dotnet`/`infisical` without `mise exec`:
+Activate `mise` for bare `dotnet` without `mise exec`:
 
 | Shell | Add to config file | Activate |
 |-------|--------------------|----------|
@@ -13,11 +13,11 @@ Activate `mise` for bare `dotnet`/`infisical` without `mise exec`:
 | `fish` | `~/.config/fish/config.fish` | `mise activate fish \| source` |
 | `PowerShell` | `$PROFILE` | `mise activate pwsh \| Out-String \| Invoke-Expression` |
 
-Agent uses `mise exec -- dotnet ...` / `mise exec -- infisical ...` due to non-interactive shell without `mise activate`; humans just use `dotnet` / `infisical` after `mise install`.
+Agent uses `mise exec -- dotnet ...` due to non-interactive shell without `mise activate`; humans just use `dotnet` after `mise install`.
 
 ## Scope
 
-`PBL6-11` shared library — `PackageId JobPlatform.SharedKernel 0.4.0` (`net10.0`) for all svcs+gateway. Owner all TMs. MUST infra dependency per `3.13`. `0.2.0` adds Kafka event contracts + plumbing (`PBL6-5`, `src/SharedKernel/{Events,Kafka}`); consumers on `0.1.0` bump `PackageReference` when they adopt events. `0.3.0` adds optional `CreatedAt` to `JobCreatedEvent`/`JobUpdatedEvent` (additive, null from older producers): job-svc and search-svc use it. `0.4.0` is breaking: `JwtOptions.Secret` is removed, because tokens are RS256 and every consumer reads the public keys from auth-svc's JWKS.
+`PBL6-11` shared library — `PackageId JobPlatform.SharedKernel 0.5.0` (`net10.0`) for all svcs+gateway. Owner all TMs. MUST infra dependency per `3.13`. `0.2.0` adds Kafka event contracts + plumbing (`PBL6-5`, `src/SharedKernel/{Events,Kafka}`); consumers on `0.1.0` bump `PackageReference` when they adopt events. `0.3.0` adds optional `CreatedAt` to `JobCreatedEvent`/`JobUpdatedEvent` (additive, null from older producers): job-svc and search-svc use it. `0.4.0` is breaking: `JwtOptions.Secret` is removed, because tokens are RS256 and every consumer reads the public keys from auth-svc's JWKS.
 
 ## Architecture (SRS 8.7 multirepo)
 
@@ -43,13 +43,15 @@ JwtOptions      : SectionName="Jwt", Issuer=Audience="job-platform", ExpiresMinu
 - Coverage `>70%` via consumers, plus direct xUnit suite `tests/SharedKernel.Tests` for Events/Kafka (`mise run test`), `OpenAPI` via consumers, `Bump System.Security.Cryptography.Xml 10.0.11` for `NU1903`.
 - Keep `SharedKernel.csproj` minimal — no `EF`/`Npgsql`/`BCrypt`, no `appsettings.json`. Only allowed extra refs are the Kafka set (`Confluent.Kafka 2.*` + `Microsoft.Extensions.{Hosting,Logging,Options}.Abstractions 10.0.0` for the producer/consumer base).
 - Kafka rules for producers/consumers: partition key is mandatory (`JobId`/`ApplicationId`, plan `2.2.1`), payloads carry no PII (`SEC-05`), consumers commit offsets only after successful handling (at-least-once, handlers must be idempotent). After the retry budget (5 attempts) the message goes to `<topic>.dlq` with the original key, value and headers plus `dlq-*` metadata headers; the partition then continues. Topic naming, config and the header table: README "Dead-letter topic". Consumer services must create `<topic>.dlq` (or enable auto-create) before deploy.
+- Consumer handlers dedupe on `EventEnvelope.EventId`. Return `Skip` for poison or unknown messages (committed, not dead-lettered), never `Retry`. `Retry` or a throw redelivers after 1s, 2s, 4s, 8s. If the dead-letter publish fails or is disabled, the partition pauses until the service restarts. Nothing consumes the `.dlq` topics yet.
+- `KafkaOptions`: bootstrap servers only for a local broker. With SASL set username, password, `SecurityProtocol`, `SaslMechanism` (`Plain` default, `ScramSha256`, `ScramSha512`) and optionally `SslCaLocation`; a half config fails at startup. Under SASL the consumer principal also needs WRITE on `<topic>.dlq`.
 
 ## Workflow
 
 ```bash
 mise trust && mise install
 mise run build && mise run format
-mise run pack   # → ./artifacts/JobPlatform.SharedKernel.0.4.0.nupkg
+mise run pack   # → ./artifacts/JobPlatform.SharedKernel.0.5.0.nupkg
 mise run verify # 1 nupkg
 ```
 
